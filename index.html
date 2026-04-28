@@ -1,0 +1,1623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ecosystem Energy Flow Simulator</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,700;0,9..144,900;1,9..144,400&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --forest: #1a3d2b;
+    --moss: #2d6a4f;
+    --leaf: #52b788;
+    --sage: #95d5b2;
+    --sky: #1a6b8a;
+    --water: #2196a6;
+    --earth: #7c5c3a;
+    --sand: #c9a87a;
+    --cream: #f5f0e8;
+    --white: #fafaf8;
+    --dark: #111c17;
+    --text: #2a2a2a;
+    --muted: #6b7c74;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--white);
+    color: var(--text);
+    overflow-x: hidden;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; width: 100%; z-index: 1000;
+    padding: 1rem 3rem;
+    display: flex; justify-content: space-between; align-items: center;
+    background: rgba(26, 61, 43, 0.95);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(82, 183, 136, 0.2);
+    transition: all 0.3s;
+  }
+  .nav-logo {
+    font-family: 'Fraunces', serif;
+    font-size: 1.2rem; color: var(--sage);
+    letter-spacing: 0.5px;
+  }
+  .nav-logo span { color: var(--leaf); font-weight: 900; }
+  .nav-links { display: flex; gap: 2rem; list-style: none; }
+  .nav-links a {
+    color: rgba(255,255,255,0.75); text-decoration: none;
+    font-size: 0.875rem; font-weight: 500;
+    letter-spacing: 0.3px; transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--leaf); }
+
+  /* HERO */
+  #home {
+    min-height: 100vh;
+    background: linear-gradient(160deg, var(--forest) 0%, #0d2a1e 40%, #0a1f2b 100%);
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    text-align: center; padding: 6rem 2rem 4rem;
+    position: relative; overflow: hidden;
+  }
+
+  .hero-bg {
+    position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+  }
+  .floating-orb {
+    position: absolute; border-radius: 50%;
+    animation: floatOrb 8s ease-in-out infinite;
+  }
+  .orb1 { width:400px;height:400px;top:-100px;right:-100px;background:radial-gradient(circle,rgba(82,183,136,0.12),transparent 70%); }
+  .orb2 { width:300px;height:300px;bottom:-50px;left:-50px;background:radial-gradient(circle,rgba(33,150,166,0.1),transparent 70%); animation-delay:-4s; }
+  .orb3 { width:200px;height:200px;top:40%;left:10%;background:radial-gradient(circle,rgba(82,183,136,0.07),transparent 70%); animation-delay:-2s; }
+
+  @keyframes floatOrb {
+    0%,100% { transform: translateY(0) scale(1); }
+    50% { transform: translateY(-30px) scale(1.05); }
+  }
+
+  /* Ecosystem SVG scene */
+  .hero-scene {
+    width: 100%; max-width: 700px; margin: 2rem auto 0;
+    position: relative;
+  }
+
+  .ecosystem-canvas {
+    width: 100%; height: 200px; position: relative;
+    display: flex; align-items: flex-end; justify-content: center; gap: 0;
+  }
+
+  /* Animated trees */
+  .tree {
+    display: inline-flex; flex-direction: column; align-items: center;
+    animation: sway 4s ease-in-out infinite;
+    transform-origin: bottom center;
+  }
+  .tree:nth-child(2) { animation-delay: -1s; }
+  .tree:nth-child(3) { animation-delay: -2.5s; }
+  .tree:nth-child(4) { animation-delay: -1.5s; }
+  .tree:nth-child(5) { animation-delay: -3s; }
+
+  @keyframes sway {
+    0%,100% { transform: rotate(0deg); }
+    25% { transform: rotate(1.5deg); }
+    75% { transform: rotate(-1.5deg); }
+  }
+
+  .energy-flow-bar {
+    width: 100%; height: 6px; margin-top: 1.5rem;
+    background: rgba(255,255,255,0.05); border-radius: 3px; overflow: hidden;
+  }
+  .energy-flow-bar-inner {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--leaf), var(--water), var(--leaf));
+    background-size: 200% 100%;
+    border-radius: 3px;
+    animation: energyFill 2s 0.5s ease forwards, shimmer 2s 2.5s infinite;
+  }
+  @keyframes energyFill { to { width: 100%; } }
+  @keyframes shimmer {
+    0% { background-position: 0% 0%; }
+    100% { background-position: 200% 0%; }
+  }
+
+  .hero-badge {
+    display: inline-block; padding: 0.4rem 1rem;
+    background: rgba(82,183,136,0.15); border: 1px solid rgba(82,183,136,0.35);
+    border-radius: 100px; color: var(--leaf);
+    font-size: 0.75rem; font-weight: 600; letter-spacing: 1.5px;
+    text-transform: uppercase; margin-bottom: 1.5rem;
+    animation: fadeUp 0.6s ease both;
+  }
+  .hero-title {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(2.5rem, 7vw, 5rem);
+    font-weight: 900; line-height: 1.05;
+    color: var(--white);
+    animation: fadeUp 0.6s 0.15s ease both;
+  }
+  .hero-title em { color: var(--leaf); font-style: normal; }
+  .hero-subtitle {
+    max-width: 560px; margin: 1.5rem auto 0;
+    color: rgba(255,255,255,0.65); font-size: 1.05rem; line-height: 1.7;
+    animation: fadeUp 0.6s 0.3s ease both;
+  }
+  .hero-cta {
+    margin-top: 2.5rem;
+    display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;
+    animation: fadeUp 0.6s 0.45s ease both;
+  }
+  .btn-primary {
+    padding: 0.85rem 2rem; border-radius: 8px;
+    background: var(--leaf); color: var(--forest);
+    font-weight: 700; font-size: 0.95rem; text-decoration: none;
+    transition: transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 4px 20px rgba(82,183,136,0.35);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(82,183,136,0.5); }
+  .btn-outline {
+    padding: 0.85rem 2rem; border-radius: 8px;
+    border: 1px solid rgba(82,183,136,0.4); color: var(--sage);
+    font-weight: 600; font-size: 0.95rem; text-decoration: none;
+    transition: all 0.2s;
+  }
+  .btn-outline:hover { background: rgba(82,183,136,0.1); border-color: var(--leaf); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* SCROLL INDICATOR */
+  .scroll-hint {
+    position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%);
+    color: rgba(255,255,255,0.35); font-size: 0.75rem; letter-spacing: 1px;
+    display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+    animation: fadeUp 1s 1s ease both;
+  }
+  .scroll-arrow { width: 24px; height: 24px; border-right: 2px solid rgba(255,255,255,0.3); border-bottom: 2px solid rgba(255,255,255,0.3); transform: rotate(45deg); animation: bounce 1.5s infinite; }
+  @keyframes bounce { 0%,100%{transform:rotate(45deg) translateY(0)}50%{transform:rotate(45deg) translateY(6px)} }
+
+  /* SECTIONS */
+  section { padding: 6rem 2rem; }
+  .container { max-width: 1100px; margin: 0 auto; }
+
+  .section-label {
+    display: inline-block; color: var(--leaf);
+    font-size: 0.7rem; font-weight: 700; letter-spacing: 2.5px;
+    text-transform: uppercase; margin-bottom: 0.75rem;
+  }
+  .section-title {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 700;
+    line-height: 1.15; color: var(--forest);
+  }
+  .section-title span { color: var(--moss); }
+
+  /* ABOUT */
+  #about { background: var(--white); }
+  .about-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 5rem; align-items: center;
+  }
+  .about-text p { color: var(--muted); line-height: 1.8; margin-top: 1rem; font-size: 0.95rem; }
+
+  .trophic-levels {
+    display: flex; flex-direction: column; gap: 1px;
+    margin-top: 2rem; border-radius: 16px; overflow: hidden;
+    box-shadow: 0 4px 30px rgba(0,0,0,0.08);
+  }
+  .trophic-item {
+    display: flex; align-items: center; gap: 1.25rem;
+    padding: 1.1rem 1.5rem;
+    background: var(--white); border-left: 4px solid transparent;
+    transition: all 0.25s; cursor: default;
+  }
+  .trophic-item:hover { transform: translateX(4px); }
+  .trophic-item.producers { border-color: var(--leaf); background: rgba(82,183,136,0.04); }
+  .trophic-item.primary { border-color: #f4a261; background: rgba(244,162,97,0.04); }
+  .trophic-item.secondary { border-color: #e63946; background: rgba(230,57,70,0.04); }
+  .trophic-item.decomposers { border-color: var(--earth); background: rgba(124,92,58,0.04); }
+
+  .trophic-icon { font-size: 2rem; flex-shrink: 0; }
+  .trophic-label { font-weight: 700; font-size: 0.9rem; color: var(--dark); }
+  .trophic-desc { font-size: 0.8rem; color: var(--muted); margin-top: 0.15rem; }
+
+  .energy-pyramid {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+  .pyramid-level {
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 6px; color: white; font-weight: 600; font-size: 0.8rem;
+    letter-spacing: 0.5px; text-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    transition: all 0.3s; cursor: default;
+  }
+  .pyramid-level:hover { filter: brightness(1.1); transform: scaleX(1.02); }
+  .pyr-1 { width: 100%; height: 52px; background: linear-gradient(135deg,#1a3d2b,#2d6a4f); }
+  .pyr-2 { width: 80%; height: 52px; background: linear-gradient(135deg,#e9c46a,#f4a261); }
+  .pyr-3 { width: 58%; height: 52px; background: linear-gradient(135deg,#e76f51,#e63946); }
+  .pyr-4 { width: 36%; height: 52px; background: linear-gradient(135deg,#7c5c3a,#6a4c32); }
+  .pyramid-arrow {
+    font-size: 0.75rem; color: var(--muted); letter-spacing: 0.5px;
+    margin: 0.25rem 0;
+  }
+
+  /* SIMULATION */
+  #simulation {
+    background: linear-gradient(180deg, #f0f7f4 0%, #e8f5ee 100%);
+  }
+  .sim-header { text-align: center; margin-bottom: 3rem; }
+
+  .sim-grid {
+    display: grid; grid-template-columns: 340px 1fr; gap: 2.5rem; align-items: start;
+  }
+
+  .sim-controls {
+    background: var(--white); border-radius: 20px;
+    padding: 2rem; box-shadow: 0 4px 30px rgba(0,0,0,0.07);
+    border: 1px solid rgba(82,183,136,0.15);
+  }
+  .sim-controls h3 {
+    font-family: 'Fraunces', serif; font-size: 1.2rem;
+    color: var(--forest); margin-bottom: 1.5rem;
+    padding-bottom: 0.75rem; border-bottom: 2px solid rgba(82,183,136,0.2);
+  }
+
+  .slider-group { margin-bottom: 1.5rem; }
+  .slider-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+  .slider-label { font-size: 0.85rem; font-weight: 600; color: var(--dark); display: flex; align-items: center; gap: 0.4rem; }
+  .slider-value {
+    font-size: 0.85rem; font-weight: 700;
+    background: var(--forest); color: var(--sage);
+    padding: 0.2rem 0.6rem; border-radius: 6px; min-width: 36px; text-align: center;
+  }
+  input[type=range] {
+    width: 100%; height: 6px; border-radius: 3px; outline: none;
+    -webkit-appearance: none; cursor: pointer;
+    background: #e0ece7; transition: background 0.3s;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 20px; height: 20px;
+    border-radius: 50%; cursor: pointer; border: 3px solid white;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.2); transition: transform 0.2s;
+  }
+  input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.2); }
+  .range-producers input[type=range] { background: linear-gradient(90deg, var(--leaf) var(--pct,50%), #e0ece7 var(--pct,50%)); }
+  .range-producers input[type=range]::-webkit-slider-thumb { background: var(--leaf); }
+  .range-herbivores input[type=range] { background: linear-gradient(90deg, #f4a261 var(--pct,50%), #e0ece7 var(--pct,50%)); }
+  .range-herbivores input[type=range]::-webkit-slider-thumb { background: #f4a261; }
+  .range-carnivores input[type=range] { background: linear-gradient(90deg, #e63946 var(--pct,50%), #e0ece7 var(--pct,50%)); }
+  .range-carnivores input[type=range]::-webkit-slider-thumb { background: #e63946; }
+  .range-pollution input[type=range] { background: linear-gradient(90deg, #6b4c82 var(--pct,50%), #e0ece7 var(--pct,50%)); }
+  .range-pollution input[type=range]::-webkit-slider-thumb { background: #6b4c82; }
+
+  .preset-btns { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+  .preset-btn {
+    flex: 1; min-width: 80px; padding: 0.5rem 0.75rem; border: none; border-radius: 8px;
+    font-size: 0.78rem; font-weight: 600; cursor: pointer; transition: all 0.2s;
+    background: rgba(82,183,136,0.12); color: var(--forest);
+  }
+  .preset-btn:hover { background: var(--leaf); color: white; transform: translateY(-1px); }
+
+  /* Simulation visual */
+  .sim-visual {
+    display: flex; flex-direction: column; gap: 1.5rem;
+  }
+
+  .ecosystem-viz {
+    background: var(--white); border-radius: 20px;
+    padding: 1.75rem; box-shadow: 0 4px 30px rgba(0,0,0,0.07);
+    border: 1px solid rgba(82,183,136,0.15);
+  }
+  .ecosystem-viz h4 {
+    font-family: 'Fraunces', serif; font-size: 1rem;
+    color: var(--forest); margin-bottom: 1.25rem;
+  }
+
+  /* Energy bars chart */
+  .energy-chart { display: flex; flex-direction: column; gap: 1rem; }
+  .energy-row { display: flex; align-items: center; gap: 1rem; }
+  .energy-row-label { width: 110px; font-size: 0.8rem; font-weight: 600; color: var(--dark); flex-shrink: 0; }
+  .energy-bar-track {
+    flex: 1; height: 32px; background: #f0f7f4; border-radius: 8px; overflow: hidden;
+    position: relative;
+  }
+  .energy-bar-fill {
+    height: 100%; border-radius: 8px; transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+    display: flex; align-items: center; padding-left: 10px;
+    font-size: 0.75rem; font-weight: 700; color: white;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+    position: relative; overflow: hidden;
+  }
+  .energy-bar-fill::after {
+    content: ''; position: absolute; top: 0; left: -100%;
+    width: 60%; height: 100%;
+    background: linear-gradient(90deg,transparent,rgba(255,255,255,0.25),transparent);
+    animation: barShimmer 2s infinite;
+  }
+  @keyframes barShimmer { 100% { left: 200%; } }
+
+  .bar-producers .energy-bar-fill { background: linear-gradient(90deg,var(--moss),var(--leaf)); }
+  .bar-herbivores .energy-bar-fill { background: linear-gradient(90deg,#e9a44a,#f4a261); }
+  .bar-carnivores .energy-bar-fill { background: linear-gradient(90deg,#c9303c,#e63946); }
+  .bar-decomposers .energy-bar-fill { background: linear-gradient(90deg,var(--earth),#9b7455); }
+
+  .energy-pct { width: 42px; font-size: 0.78rem; font-weight: 700; color: var(--muted); text-align: right; flex-shrink: 0; }
+
+  /* Food web viz */
+  .food-web-canvas { width: 100%; height: 200px; border-radius: 12px; background: #f8fffe; }
+
+  /* Status cards */
+  .status-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+  .status-card {
+    background: var(--white); border-radius: 14px; padding: 1.25rem;
+    border: 1px solid rgba(82,183,136,0.15);
+    box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+    text-align: center; transition: transform 0.2s;
+  }
+  .status-card:hover { transform: translateY(-3px); }
+  .status-card .card-icon { font-size: 2rem; margin-bottom: 0.5rem; }
+  .status-card .card-value { font-family: 'Fraunces',serif; font-size: 1.6rem; font-weight: 700; }
+  .status-card .card-label { font-size: 0.72rem; color: var(--muted); font-weight: 600; letter-spacing: 0.5px; margin-top: 0.15rem; }
+  .status-card.good .card-value { color: var(--moss); }
+  .status-card.warn .card-value { color: #e9a44a; }
+  .status-card.bad .card-value { color: #e63946; }
+
+  .ecosystem-health-ring {
+    width: 100px; height: 100px; position: relative; margin: 0 auto 0.5rem;
+  }
+  .health-ring-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .health-ring-bg { fill: none; stroke: #e8f5ee; stroke-width: 8; }
+  .health-ring-fg { fill: none; stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 0.8s cubic-bezier(0.4,0,0.2,1), stroke 0.5s; }
+  .health-ring-text {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    font-family: 'Fraunces',serif; font-weight: 700;
+  }
+  .health-num { font-size: 1.5rem; }
+  .health-label-sm { font-size: 0.6rem; color: var(--muted); font-family: 'Outfit',sans-serif; font-weight: 600; letter-spacing: 0.5px; }
+
+  /* IMPACT */
+  #impact { background: var(--white); }
+  .impact-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.5rem; margin-top: 3rem; }
+  .impact-card {
+    border-radius: 18px; padding: 2rem 1.5rem;
+    border: 1px solid #e8ede9; transition: all 0.3s;
+    position: relative; overflow: hidden;
+  }
+  .impact-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+  }
+  .impact-card:hover { transform: translateY(-6px); box-shadow: 0 20px 50px rgba(0,0,0,0.1); }
+  .impact-card.pollution::before { background: linear-gradient(90deg,#6b4c82,#9b59b6); }
+  .impact-card.climate::before { background: linear-gradient(90deg,#e63946,#f4a261); }
+  .impact-card.habitat::before { background: linear-gradient(90deg,#2196a6,#52b788); }
+  .impact-icon { font-size: 2.5rem; margin-bottom: 1rem; }
+  .impact-card h3 { font-family: 'Fraunces',serif; font-size: 1.2rem; color: var(--forest); margin-bottom: 0.75rem; }
+  .impact-card p { color: var(--muted); font-size: 0.875rem; line-height: 1.7; }
+  .impact-meter { margin-top: 1.25rem; }
+  .impact-meter-label { font-size: 0.72rem; font-weight: 600; color: var(--muted); margin-bottom: 0.4rem; display: flex; justify-content: space-between; }
+  .impact-meter-bar { height: 6px; border-radius: 3px; background: #f0f7f4; overflow: hidden; }
+  .impact-meter-fill { height: 100%; border-radius: 3px; transition: width 1s ease; }
+
+  /* SDG */
+  #sdg { background: linear-gradient(160deg,var(--forest) 0%,#0d2a1e 100%); color: white; }
+  #sdg .section-title { color: white; }
+  #sdg .section-title span { color: var(--leaf); }
+  #sdg .section-label { color: var(--sage); }
+  .sdg-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.5rem; margin-top: 3rem; }
+  .sdg-card {
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(82,183,136,0.2);
+    border-radius: 18px; padding: 2rem 1.5rem;
+    transition: all 0.3s; backdrop-filter: blur(8px);
+  }
+  .sdg-card:hover { background: rgba(82,183,136,0.12); transform: translateY(-4px); }
+  .sdg-number {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 52px; height: 52px; border-radius: 12px;
+    font-family: 'Fraunces',serif; font-size: 1.5rem; font-weight: 900;
+    margin-bottom: 1rem;
+  }
+  .sdg-number.sdg13 { background: linear-gradient(135deg,#3a7d44,#52b788); color: white; }
+  .sdg-number.sdg15 { background: linear-gradient(135deg,#2d6a4f,#1a3d2b); color: var(--sage); }
+  .sdg-number.sdg14 { background: linear-gradient(135deg,#1a6b8a,#2196a6); color: white; }
+  .sdg-card h3 { font-family: 'Fraunces',serif; font-size: 1.1rem; color: white; margin-bottom: 0.6rem; }
+  .sdg-card p { color: rgba(255,255,255,0.65); font-size: 0.85rem; line-height: 1.7; }
+
+  /* FOOD CHAIN BUILDER */
+  #foodchain { background: linear-gradient(180deg,#f8fffe 0%,#eef7f2 100%); }
+  .fc-header { text-align:center; margin-bottom:3rem; }
+
+  .fc-builder {
+    background: var(--white); border-radius: 24px;
+    padding: 2.5rem; box-shadow: 0 8px 40px rgba(0,0,0,0.07);
+    border: 1px solid rgba(82,183,136,0.15);
+    margin-bottom: 2.5rem;
+  }
+  .fc-builder h3 {
+    font-family: 'Fraunces',serif; font-size: 1.2rem; color: var(--forest);
+    margin-bottom: 0.4rem;
+  }
+  .fc-builder-subtitle { font-size:0.83rem; color:var(--muted); margin-bottom:2rem; }
+
+  .fc-levels {
+    display: grid; grid-template-columns: repeat(4,1fr); gap: 1.25rem;
+    margin-bottom: 2rem;
+  }
+  .fc-level-col { display:flex; flex-direction:column; gap:0.6rem; }
+  .fc-level-label {
+    font-size:0.7rem; font-weight:700; letter-spacing:1.5px; text-transform:uppercase;
+    padding: 0.35rem 0.75rem; border-radius:20px; text-align:center;
+  }
+  .lbl-primary   { background:rgba(82,183,136,0.15); color:var(--moss); }
+  .lbl-secondary { background:rgba(244,162,97,0.15); color:#c47a2a; }
+  .lbl-tertiary  { background:rgba(230,57,70,0.15); color:#c0303c; }
+  .lbl-quaternary{ background:rgba(107,76,130,0.15); color:#6b4c82; }
+
+  .fc-select {
+    width:100%; padding:0.65rem 0.9rem; border-radius:10px;
+    border:2px solid #e8ede9; background:var(--white); color:var(--dark);
+    font-family:'Outfit',sans-serif; font-size:0.85rem; font-weight:500;
+    cursor:pointer; transition:border-color 0.2s, box-shadow 0.2s;
+    appearance:none; -webkit-appearance:none;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b7c74' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat; background-position:right 0.75rem center;
+  }
+  .fc-select:focus { outline:none; border-color:var(--leaf); box-shadow:0 0 0 3px rgba(82,183,136,0.15); }
+  .fc-select.sel-primary   { border-color:rgba(82,183,136,0.5); }
+  .fc-select.sel-secondary { border-color:rgba(244,162,97,0.5); }
+  .fc-select.sel-tertiary  { border-color:rgba(230,57,70,0.4); }
+  .fc-select.sel-quaternary{ border-color:rgba(107,76,130,0.4); }
+
+  .fc-toggle-quat {
+    display:flex; align-items:center; gap:0.6rem; margin-bottom:1.5rem;
+    font-size:0.82rem; font-weight:600; color:var(--muted); cursor:pointer;
+  }
+  .fc-toggle-quat input[type=checkbox] { accent-color:var(--moss); width:16px; height:16px; cursor:pointer; }
+
+  /* Energy chain visual */
+  .fc-chain-visual {
+    background: linear-gradient(135deg,#0d2a1e,#1a3d2b);
+    border-radius: 20px; padding: 2.5rem 2rem;
+    margin-bottom: 2rem; overflow:hidden; position:relative;
+  }
+  .fc-chain-visual h4 {
+    font-family:'Fraunces',serif; color:var(--sage); font-size:1rem;
+    margin-bottom:1.75rem; text-align:center;
+  }
+
+  .fc-nodes {
+    display:flex; align-items:center; justify-content:center;
+    gap:0; flex-wrap:nowrap; overflow-x:auto; padding-bottom:0.5rem;
+  }
+
+  .fc-node {
+    display:flex; flex-direction:column; align-items:center;
+    flex-shrink:0; min-width:100px;
+  }
+  .fc-node-bubble {
+    width:82px; height:82px; border-radius:50%;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    font-size:2rem; position:relative; transition:transform 0.3s;
+    border:3px solid transparent; cursor:default;
+  }
+  .fc-node-bubble:hover { transform:scale(1.08); }
+  .fc-node-bubble.lvl0 { background:rgba(82,183,136,0.18); border-color:var(--leaf); box-shadow:0 0 20px rgba(82,183,136,0.3); }
+  .fc-node-bubble.lvl1 { background:rgba(244,162,97,0.18); border-color:#f4a261; box-shadow:0 0 20px rgba(244,162,97,0.3); }
+  .fc-node-bubble.lvl2 { background:rgba(230,57,70,0.18); border-color:#e63946; box-shadow:0 0 20px rgba(230,57,70,0.25); }
+  .fc-node-bubble.lvl3 { background:rgba(107,76,130,0.18); border-color:#9b59b6; box-shadow:0 0 20px rgba(107,76,130,0.25); }
+
+  .fc-node-energy {
+    font-family:'Fraunces',serif; font-size:0.78rem; font-weight:700;
+    margin-top:0.25rem; line-height:1;
+  }
+  .fc-node-energy.lvl0 { color:var(--leaf); }
+  .fc-node-energy.lvl1 { color:#f4a261; }
+  .fc-node-energy.lvl2 { color:#e63946; }
+  .fc-node-energy.lvl3 { color:#9b59b6; }
+
+  .fc-node-name {
+    color:rgba(255,255,255,0.8); font-size:0.72rem; font-weight:600;
+    margin-top:0.6rem; text-align:center; max-width:90px; line-height:1.3;
+  }
+  .fc-node-level {
+    color:rgba(255,255,255,0.35); font-size:0.62rem; margin-top:0.2rem;
+    letter-spacing:0.5px; text-align:center;
+  }
+
+  .fc-arrow-wrap {
+    display:flex; flex-direction:column; align-items:center;
+    padding-bottom:48px; flex-shrink:0;
+  }
+  .fc-arrow-line {
+    height:3px; width:48px; border-radius:2px;
+    background:linear-gradient(90deg,rgba(255,255,255,0.1),rgba(255,255,255,0.35));
+    position:relative; overflow:hidden;
+  }
+  .fc-arrow-line::after {
+    content:''; position:absolute; top:0; left:-100%; width:60%; height:100%;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,0.6),transparent);
+    animation:arrowShimmer 1.8s infinite;
+  }
+  @keyframes arrowShimmer { 100%{ left:200%; } }
+  .fc-arrow-head {
+    width:0; height:0;
+    border-top:5px solid transparent; border-bottom:5px solid transparent;
+    border-left:9px solid rgba(255,255,255,0.35);
+  }
+  .fc-arrow-pct {
+    font-size:0.62rem; color:rgba(255,255,255,0.4); margin-top:0.3rem;
+    white-space:nowrap;
+  }
+
+  /* Energy breakdown table */
+  .fc-breakdown {
+    background:var(--white); border-radius:20px;
+    padding:2rem 2.5rem; box-shadow:0 4px 24px rgba(0,0,0,0.06);
+    border:1px solid rgba(82,183,136,0.12);
+  }
+  .fc-breakdown h4 {
+    font-family:'Fraunces',serif; font-size:1.1rem; color:var(--forest);
+    margin-bottom:1.5rem; display:flex; align-items:center; gap:0.5rem;
+  }
+  .fc-table { width:100%; border-collapse:collapse; }
+  .fc-table th {
+    background:linear-gradient(135deg,var(--forest),var(--moss));
+    color:rgba(255,255,255,0.85); font-size:0.72rem; font-weight:700;
+    letter-spacing:1px; text-transform:uppercase; padding:0.75rem 1rem;
+    text-align:left;
+  }
+  .fc-table th:first-child { border-radius:10px 0 0 10px; }
+  .fc-table th:last-child { border-radius:0 10px 10px 0; }
+  .fc-table td { padding:0.85rem 1rem; font-size:0.85rem; border-bottom:1px solid #f0f7f4; }
+  .fc-table tr:last-child td { border-bottom:none; }
+  .fc-table tr:hover td { background:#f8fffe; }
+  .fc-table .td-emoji { font-size:1.4rem; }
+  .fc-table .td-org { font-weight:600; color:var(--dark); }
+  .fc-table .td-level { font-size:0.72rem; font-weight:700; letter-spacing:0.5px; padding:0.2rem 0.6rem; border-radius:20px; white-space:nowrap; }
+  .td-level.lv0 { background:rgba(82,183,136,0.12); color:var(--moss); }
+  .td-level.lv1 { background:rgba(244,162,97,0.12); color:#c47a2a; }
+  .td-level.lv2 { background:rgba(230,57,70,0.1); color:#c0303c; }
+  .td-level.lv3 { background:rgba(107,76,130,0.12); color:#6b4c82; }
+  .td-energy { font-family:'Fraunces',serif; font-weight:700; }
+  .td-energy.lv0 { color:var(--moss); }
+  .td-energy.lv1 { color:#c47a2a; }
+  .td-energy.lv2 { color:#c0303c; }
+  .td-energy.lv3 { color:#6b4c82; }
+  .td-lost { color:#e63946; font-size:0.8rem; }
+  .td-fact { font-size:0.78rem; color:var(--muted); line-height:1.5; }
+
+  /* Prebuilt example chains */
+  .fc-examples { margin-top:3rem; }
+  .fc-examples h4 {
+    font-family:'Fraunces',serif; font-size:1.1rem; color:var(--forest);
+    margin-bottom:1rem;
+  }
+  .fc-example-chips { display:flex; flex-wrap:wrap; gap:0.6rem; }
+  .fc-chip {
+    padding:0.5rem 1.1rem; border-radius:100px; border:1.5px solid rgba(82,183,136,0.3);
+    background:var(--white); color:var(--forest); font-size:0.8rem; font-weight:600;
+    cursor:pointer; transition:all 0.2s;
+  }
+  .fc-chip:hover { background:var(--leaf); color:white; border-color:var(--leaf); transform:translateY(-2px); }
+  .fc-chip.active { background:var(--moss); color:white; border-color:var(--moss); }
+
+  /* FOOTER */
+  footer {
+    background: var(--dark); color: rgba(255,255,255,0.5);
+    padding: 3rem 2rem; text-align: center;
+  }
+  .footer-logo { font-family: 'Fraunces',serif; font-size: 1.4rem; color: var(--leaf); margin-bottom: 0.5rem; }
+  .footer-tagline { font-size: 0.8rem; margin-bottom: 1.5rem; }
+  .footer-divider { width: 60px; height: 2px; background: var(--moss); margin: 1rem auto; }
+  .footer-copy { font-size: 0.75rem; }
+  .footer-copy span { color: var(--leaf); }
+
+  /* ANIMATIONS */
+  .reveal {
+    opacity: 0; transform: translateY(32px); transition: opacity 0.7s ease, transform 0.7s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    nav { padding: 1rem 1.5rem; }
+    .nav-links { display: none; }
+    .about-grid, .sim-grid { grid-template-columns: 1fr; }
+    .impact-grid, .sdg-grid { grid-template-columns: repeat(2,1fr); }
+    .status-cards { grid-template-columns: repeat(2,1fr); }
+  }
+  @media (max-width: 600px) {
+    .impact-grid, .sdg-grid { grid-template-columns: 1fr; }
+    .status-cards { grid-template-columns: repeat(2,1fr); }
+    section { padding: 4rem 1.25rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo"><span>🌿</span> Ecosystem Simulator</div>
+  <ul class="nav-links">
+    <li><a href="#home">Home</a></li>
+    <li><a href="#about">About</a></li>
+    <li><a href="#simulation">Simulation</a></li>
+    <li><a href="#impact">Impact</a></li>
+    <li><a href="#foodchain">Food Chain</a></li>
+    <li><a href="#sdg">SDGs</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="home">
+  <div class="hero-bg">
+    <div class="floating-orb orb1"></div>
+    <div class="floating-orb orb2"></div>
+    <div class="floating-orb orb3"></div>
+  </div>
+
+  <div class="hero-badge">🎓 Environmental Studies Project</div>
+
+  <h1 class="hero-title">Ecosystem <em>Energy Flow</em><br>Simulator</h1>
+  <p class="hero-subtitle">Explore how energy flows through producers, consumers, and decomposers — and discover how human activity disrupts this delicate balance.</p>
+
+  <div class="hero-cta">
+    <a href="#simulation" class="btn-primary">🔬 Launch Simulation</a>
+    <a href="#about" class="btn-outline">Learn More</a>
+  </div>
+
+  <div class="hero-scene">
+    <svg width="100%" height="200" viewBox="0 0 700 200" xmlns="http://www.w3.org/2000/svg">
+      <!-- Ground -->
+      <rect x="0" y="160" width="700" height="40" rx="0" fill="#1a3d2b" opacity="0.6"/>
+      <ellipse cx="350" cy="160" rx="350" ry="12" fill="#2d6a4f" opacity="0.5"/>
+
+      <!-- Stars -->
+      <circle cx="50" cy="30" r="1.5" fill="rgba(255,255,255,0.6)"/>
+      <circle cx="150" cy="15" r="1" fill="rgba(255,255,255,0.4)"/>
+      <circle cx="600" cy="25" r="1.5" fill="rgba(255,255,255,0.6)"/>
+      <circle cx="500" cy="10" r="1" fill="rgba(255,255,255,0.4)"/>
+      <circle cx="650" cy="50" r="1" fill="rgba(255,255,255,0.4)"/>
+
+      <!-- Sun/Moon -->
+      <circle cx="630" cy="40" r="28" fill="rgba(255,210,100,0.12)"/>
+      <circle cx="630" cy="40" r="18" fill="rgba(255,210,100,0.2)"/>
+
+      <!-- Trees group -->
+      <!-- Tree 1 -->
+      <g class="tree" style="animation-delay:0s">
+        <polygon points="80,160 110,80 140,160" fill="#2d6a4f"/>
+        <polygon points="75,140 110,60 145,140" fill="#3a7d4f"/>
+        <polygon points="85,120 110,45 135,120" fill="#52b788"/>
+        <rect x="105" y="155" width="10" height="15" fill="#7c5c3a"/>
+      </g>
+      <!-- Tree 2 -->
+      <g class="tree" style="animation-delay:-1.2s">
+        <polygon points="200,160 235,70 270,160" fill="#2d6a4f"/>
+        <polygon points="195,135 235,52 275,135" fill="#3a7d4f"/>
+        <polygon points="205,110 235,38 265,110" fill="#52b788"/>
+        <rect x="230" y="153" width="10" height="18" fill="#7c5c3a"/>
+      </g>
+      <!-- Tree 3 (tall) -->
+      <g class="tree" style="animation-delay:-0.5s">
+        <polygon points="320,160 360,55 400,160" fill="#2d6a4f"/>
+        <polygon points="315,130 360,35 405,130" fill="#3a7d4f"/>
+        <polygon points="325,100 360,20 395,100" fill="#52b788"/>
+        <rect x="355" y="152" width="10" height="18" fill="#7c5c3a"/>
+      </g>
+      <!-- Tree 4 -->
+      <g class="tree" style="animation-delay:-2s">
+        <polygon points="440,160 475,78 510,160" fill="#2d6a4f"/>
+        <polygon points="435,138 475,58 515,138" fill="#3a7d4f"/>
+        <polygon points="445,115 475,42 505,115" fill="#52b788"/>
+        <rect x="470" y="153" width="10" height="15" fill="#7c5c3a"/>
+      </g>
+      <!-- Tree 5 -->
+      <g class="tree" style="animation-delay:-3s">
+        <polygon points="560,160 590,85 620,160" fill="#2d6a4f"/>
+        <polygon points="555,140 590,65 625,140" fill="#3a7d4f"/>
+        <polygon points="565,120 590,50 615,120" fill="#52b788"/>
+        <rect x="585" y="155" width="10" height="12" fill="#7c5c3a"/>
+      </g>
+
+      <!-- Deer silhouette -->
+      <g transform="translate(160,130)">
+        <ellipse cx="20" cy="20" rx="16" ry="10" fill="rgba(201,168,122,0.7)"/>
+        <circle cx="34" cy="12" r="7" fill="rgba(201,168,122,0.7)"/>
+        <line x1="8" y1="28" x2="6" y2="40" stroke="rgba(201,168,122,0.7)" stroke-width="3" stroke-linecap="round"/>
+        <line x1="14" y1="29" x2="12" y2="41" stroke="rgba(201,168,122,0.7)" stroke-width="3" stroke-linecap="round"/>
+        <line x1="26" y1="28" x2="24" y2="40" stroke="rgba(201,168,122,0.7)" stroke-width="3" stroke-linecap="round"/>
+        <line x1="32" y1="28" x2="30" y2="40" stroke="rgba(201,168,122,0.7)" stroke-width="3" stroke-linecap="round"/>
+        <!-- Antlers -->
+        <line x1="34" y1="7" x2="30" y2="0" stroke="rgba(201,168,122,0.6)" stroke-width="2"/>
+        <line x1="30" y1="0" x2="27" y2="-4" stroke="rgba(201,168,122,0.6)" stroke-width="1.5"/>
+        <line x1="30" y1="0" x2="33" y2="-5" stroke="rgba(201,168,122,0.6)" stroke-width="1.5"/>
+        <line x1="37" y1="7" x2="41" y2="0" stroke="rgba(201,168,122,0.6)" stroke-width="2"/>
+        <line x1="41" y1="0" x2="44" y2="-4" stroke="rgba(201,168,122,0.6)" stroke-width="1.5"/>
+        <line x1="41" y1="0" x2="38" y2="-5" stroke="rgba(201,168,122,0.6)" stroke-width="1.5"/>
+      </g>
+
+      <!-- Fox silhouette -->
+      <g transform="translate(490,138)">
+        <ellipse cx="18" cy="16" rx="14" ry="8" fill="rgba(230,100,50,0.6)"/>
+        <polygon points="28,10 40,8 35,16" fill="rgba(230,100,50,0.6)"/>
+        <polygon points="28,8 30,2 33,8" fill="rgba(230,100,50,0.6)"/>
+        <line x1="6" y1="22" x2="5" y2="30" stroke="rgba(230,100,50,0.6)" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="12" y1="23" x2="11" y2="31" stroke="rgba(230,100,50,0.6)" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="22" y1="23" x2="21" y2="31" stroke="rgba(230,100,50,0.6)" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="28" y1="22" x2="27" y2="30" stroke="rgba(230,100,50,0.6)" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- tail -->
+        <path d="M2,16 Q-10,8 -14,18" stroke="rgba(230,100,50,0.6)" stroke-width="4" stroke-linecap="round" fill="none"/>
+      </g>
+
+      <!-- Bird -->
+      <g transform="translate(260,40)" style="animation: floatOrb 3s ease-in-out infinite; animation-delay:-1s">
+        <path d="M0,0 Q5,-5 10,0 Q5,2 0,0" fill="rgba(255,255,255,0.6)"/>
+        <path d="M12,0 Q17,-5 22,0 Q17,2 12,0" fill="rgba(255,255,255,0.6)"/>
+      </g>
+      <g transform="translate(410,60)" style="animation: floatOrb 3s ease-in-out infinite; animation-delay:-2s">
+        <path d="M0,0 Q4,-4 8,0 Q4,1.5 0,0" fill="rgba(255,255,255,0.5)"/>
+        <path d="M9,0 Q13,-4 17,0 Q13,1.5 9,0" fill="rgba(255,255,255,0.5)"/>
+      </g>
+
+      <!-- Energy flow particles -->
+      <circle r="3" fill="rgba(82,183,136,0.8)">
+        <animateMotion dur="4s" repeatCount="indefinite" path="M110,130 C200,60 400,80 590,120"/>
+        <animate attributeName="opacity" values="0;1;0" dur="4s" repeatCount="indefinite"/>
+      </circle>
+      <circle r="2.5" fill="rgba(149,213,178,0.8)">
+        <animateMotion dur="4s" begin="1s" repeatCount="indefinite" path="M110,130 C200,60 400,80 590,120"/>
+        <animate attributeName="opacity" values="0;1;0" dur="4s" begin="1s" repeatCount="indefinite"/>
+      </circle>
+      <circle r="2" fill="rgba(255,200,100,0.8)">
+        <animateMotion dur="4s" begin="2s" repeatCount="indefinite" path="M110,130 C200,60 400,80 590,120"/>
+        <animate attributeName="opacity" values="0;1;0" dur="4s" begin="2s" repeatCount="indefinite"/>
+      </circle>
+    </svg>
+    <div class="energy-flow-bar"><div class="energy-flow-bar-inner"></div></div>
+  </div>
+
+  <div class="scroll-hint">
+    <span>SCROLL TO EXPLORE</span>
+    <div class="scroll-arrow"></div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="container">
+    <div class="about-grid">
+      <div class="about-text reveal">
+        <span class="section-label">🔬 The Science</span>
+        <h2 class="section-title">Understanding <span>Ecosystem</span> Energy Flow</h2>
+        <p>Energy flows through an ecosystem in a single direction — from the sun to producers, then through successive levels of consumers. At each trophic level, roughly 90% of energy is lost as heat, meaning only 10% is transferred up the chain.</p>
+        <p>This "ten percent rule" explains why ecosystems can support far more plants than herbivores, and far more herbivores than carnivores. Decomposers play a vital recycling role by breaking down dead matter and returning nutrients to the soil.</p>
+        <p>Understanding these flows is critical for conservation — disrupting even one trophic level can cascade through the entire ecosystem, leading to collapse.</p>
+
+        <div class="trophic-levels">
+          <div class="trophic-item producers">
+            <span class="trophic-icon">🌿</span>
+            <div>
+              <div class="trophic-label">Producers (Plants)</div>
+              <div class="trophic-desc">Convert sunlight into energy via photosynthesis. Foundation of all food chains.</div>
+            </div>
+          </div>
+          <div class="trophic-item primary">
+            <span class="trophic-icon">🦌</span>
+            <div>
+              <div class="trophic-label">Primary Consumers (Herbivores)</div>
+              <div class="trophic-desc">Feed on producers. Receive only 10% of plant energy.</div>
+            </div>
+          </div>
+          <div class="trophic-item secondary">
+            <span class="trophic-icon">🦅</span>
+            <div>
+              <div class="trophic-label">Secondary Consumers (Carnivores)</div>
+              <div class="trophic-desc">Feed on herbivores. Only 1% of original solar energy remains.</div>
+            </div>
+          </div>
+          <div class="trophic-item decomposers">
+            <span class="trophic-icon">🍄</span>
+            <div>
+              <div class="trophic-label">Decomposers (Fungi & Bacteria)</div>
+              <div class="trophic-desc">Break down dead organisms, recycling nutrients back to producers.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="reveal" style="transition-delay:0.2s">
+        <div class="energy-pyramid">
+          <div class="pyramid-level pyr-4">🦅 Secondary Consumers — 1% Energy</div>
+          <div class="pyramid-arrow">▼ 10% transfer efficiency</div>
+          <div class="pyramid-level pyr-3">🦌 Primary Consumers — 10% Energy</div>
+          <div class="pyramid-arrow">▼ 10% transfer efficiency</div>
+          <div class="pyramid-level pyr-2">🌾 Producers — 100% Energy</div>
+          <div class="pyramid-arrow">☀️ Solar Energy Input</div>
+          <div class="pyramid-level pyr-1">🍄 Decomposers cycle nutrients back through all levels</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SIMULATION -->
+<section id="simulation">
+  <div class="container">
+    <div class="sim-header reveal">
+      <span class="section-label">🧪 Interactive Tool</span>
+      <h2 class="section-title" style="color:var(--forest)">Ecosystem <span>Energy Flow</span> Simulator</h2>
+      <p style="color:var(--muted);margin-top:0.75rem;max-width:540px;margin-left:auto;margin-right:auto;font-size:0.95rem">Adjust the sliders to see how changes in population and pollution affect ecosystem balance and energy distribution.</p>
+    </div>
+
+    <div class="sim-grid reveal" style="transition-delay:0.15s">
+      <!-- Controls -->
+      <div class="sim-controls">
+        <h3>🎛️ Ecosystem Variables</h3>
+
+        <div class="slider-group range-producers">
+          <div class="slider-header">
+            <span class="slider-label">🌿 Producers (Plants)</span>
+            <span class="slider-value" id="val-producers">60</span>
+          </div>
+          <input type="range" id="slider-producers" min="10" max="100" value="60"
+            oninput="updateSim()">
+        </div>
+
+        <div class="slider-group range-herbivores">
+          <div class="slider-header">
+            <span class="slider-label">🦌 Herbivores</span>
+            <span class="slider-value" id="val-herbivores">40</span>
+          </div>
+          <input type="range" id="slider-herbivores" min="0" max="100" value="40"
+            oninput="updateSim()">
+        </div>
+
+        <div class="slider-group range-carnivores">
+          <div class="slider-header">
+            <span class="slider-label">🦅 Carnivores</span>
+            <span class="slider-value" id="val-carnivores">20</span>
+          </div>
+          <input type="range" id="slider-carnivores" min="0" max="100" value="20"
+            oninput="updateSim()">
+        </div>
+
+        <div class="slider-group range-pollution">
+          <div class="slider-header">
+            <span class="slider-label">☠️ Pollution Level</span>
+            <span class="slider-value" id="val-pollution">10</span>
+          </div>
+          <input type="range" id="slider-pollution" min="0" max="100" value="10"
+            oninput="updateSim()">
+        </div>
+
+        <div style="border-top:1px solid #e8ede9;margin:1rem 0;padding-top:1rem">
+          <div style="font-size:0.78rem;font-weight:600;color:var(--muted);margin-bottom:0.75rem">PRESETS</div>
+          <div class="preset-btns">
+            <button class="preset-btn" onclick="applyPreset('balanced')">🌍 Balanced</button>
+            <button class="preset-btn" onclick="applyPreset('overhunted')">🎯 Overhunted</button>
+            <button class="preset-btn" onclick="applyPreset('polluted')">🏭 Polluted</button>
+            <button class="preset-btn" onclick="applyPreset('thriving')">✨ Thriving</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visual outputs -->
+      <div class="sim-visual">
+        <!-- Status cards -->
+        <div class="status-cards">
+          <div class="status-card" id="card-health">
+            <div class="ecosystem-health-ring">
+              <svg class="health-ring-svg" viewBox="0 0 100 100">
+                <circle class="health-ring-bg" cx="50" cy="50" r="42"/>
+                <circle class="health-ring-fg" id="health-ring" cx="50" cy="50" r="42"
+                  stroke-dasharray="264" stroke-dashoffset="66"/>
+              </svg>
+              <div class="health-ring-text">
+                <span class="health-num good" id="health-pct">75</span>
+                <span class="health-label-sm">HEALTH</span>
+              </div>
+            </div>
+          </div>
+          <div class="status-card good" id="card-biodiversity">
+            <div class="card-icon">🦋</div>
+            <div class="card-value" id="biodiversity-val">High</div>
+            <div class="card-label">BIODIVERSITY</div>
+          </div>
+          <div class="status-card good" id="card-stability">
+            <div class="card-icon">⚖️</div>
+            <div class="card-value" id="stability-val">Stable</div>
+            <div class="card-label">STABILITY</div>
+          </div>
+        </div>
+
+        <!-- Energy bars -->
+        <div class="ecosystem-viz">
+          <h4>⚡ Energy Distribution by Trophic Level</h4>
+          <div class="energy-chart">
+            <div class="energy-row bar-producers">
+              <span class="energy-row-label">🌿 Producers</span>
+              <div class="energy-bar-track">
+                <div class="energy-bar-fill" id="bar-producers" style="width:90%">1000 kJ</div>
+              </div>
+              <span class="energy-pct" id="pct-producers">100%</span>
+            </div>
+            <div class="energy-row bar-herbivores">
+              <span class="energy-row-label">🦌 Herbivores</span>
+              <div class="energy-bar-track">
+                <div class="energy-bar-fill" id="bar-herbivores" style="width:45%">400 kJ</div>
+              </div>
+              <span class="energy-pct" id="pct-herbivores">40%</span>
+            </div>
+            <div class="energy-row bar-carnivores">
+              <span class="energy-row-label">🦅 Carnivores</span>
+              <div class="energy-bar-track">
+                <div class="energy-bar-fill" id="bar-carnivores" style="width:20%">200 kJ</div>
+              </div>
+              <span class="energy-pct" id="pct-carnivores">20%</span>
+            </div>
+            <div class="energy-row bar-decomposers">
+              <span class="energy-row-label">🍄 Decomposers</span>
+              <div class="energy-bar-track">
+                <div class="energy-bar-fill" id="bar-decomposers" style="width:35%">350 kJ</div>
+              </div>
+              <span class="energy-pct" id="pct-decomposers">35%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Food web canvas -->
+        <div class="ecosystem-viz">
+          <h4>🕸️ Food Web — Energy Flow Visualization</h4>
+          <canvas class="food-web-canvas" id="foodWebCanvas"></canvas>
+          <p style="font-size:0.75rem;color:var(--muted);margin-top:0.75rem;text-align:center">Arrow thickness represents relative energy flow. Node size shows population. Red tint = pollution stress.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- IMPACT -->
+<section id="impact">
+  <div class="container">
+    <div class="reveal" style="max-width:560px">
+      <span class="section-label">⚠️ Environmental Threats</span>
+      <h2 class="section-title">How Pollution & Climate Change <span>Disrupt the Chain</span></h2>
+    </div>
+    <div class="impact-grid reveal" style="transition-delay:0.15s">
+      <div class="impact-card pollution">
+        <div class="impact-icon">🏭</div>
+        <h3>Industrial Pollution</h3>
+        <p>Toxins like heavy metals and pesticides bioaccumulate at each trophic level — a phenomenon called biomagnification. By the time toxins reach apex predators, concentrations can be 10,000× higher than in the original environment, causing reproductive failure and death.</p>
+        <div class="impact-meter">
+          <div class="impact-meter-label"><span>Ecosystem Damage</span><span>High</span></div>
+          <div class="impact-meter-bar"><div class="impact-meter-fill" style="width:82%;background:linear-gradient(90deg,#6b4c82,#9b59b6)"></div></div>
+        </div>
+      </div>
+
+      <div class="impact-card climate">
+        <div class="impact-icon">🌡️</div>
+        <h3>Climate Change</h3>
+        <p>Rising temperatures alter species distributions, breeding seasons, and migration patterns. Phenological mismatches occur when plant flowering no longer aligns with pollinator activity — cascading through entire food chains and reducing overall productivity.</p>
+        <div class="impact-meter">
+          <div class="impact-meter-label"><span>Ecosystem Damage</span><span>Critical</span></div>
+          <div class="impact-meter-bar"><div class="impact-meter-fill" style="width:91%;background:linear-gradient(90deg,#e63946,#f4a261)"></div></div>
+        </div>
+      </div>
+
+      <div class="impact-card habitat">
+        <div class="impact-icon">🪓</div>
+        <h3>Habitat Destruction</h3>
+        <p>Deforestation and urbanization fragment habitats, isolating species populations and reducing genetic diversity. This directly destroys producer biomass, collapsing the energy base of the food pyramid and triggering local extinctions across all trophic levels.</p>
+        <div class="impact-meter">
+          <div class="impact-meter-label"><span>Ecosystem Damage</span><span>Severe</span></div>
+          <div class="impact-meter-bar"><div class="impact-meter-fill" style="width:75%;background:linear-gradient(90deg,#2196a6,#52b788)"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Simple impact chain diagram -->
+    <div class="reveal" style="margin-top:3rem;background:#f8fffe;border-radius:20px;padding:2rem;border:1px solid rgba(82,183,136,0.15)">
+      <h3 style="font-family:'Fraunces',serif;font-size:1.2rem;color:var(--forest);margin-bottom:1.5rem;text-align:center">🔗 Cascade Effect: How One Change Ripples Through the Ecosystem</h3>
+      <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;justify-content:center">
+        <div style="background:linear-gradient(135deg,#6b4c82,#9b59b6);color:white;padding:0.75rem 1.25rem;border-radius:10px;font-size:0.82rem;font-weight:600;text-align:center">☠️ Pesticide<br>Application</div>
+        <div style="font-size:1.25rem;color:var(--muted)">→</div>
+        <div style="background:rgba(82,183,136,0.12);border:2px solid var(--leaf);padding:0.75rem 1.25rem;border-radius:10px;font-size:0.82rem;font-weight:600;text-align:center;color:var(--forest)">🌿 Producer<br>Loss</div>
+        <div style="font-size:1.25rem;color:var(--muted)">→</div>
+        <div style="background:rgba(244,162,97,0.12);border:2px solid #f4a261;padding:0.75rem 1.25rem;border-radius:10px;font-size:0.82rem;font-weight:600;text-align:center;color:var(--forest)">🦌 Herbivore<br>Starvation</div>
+        <div style="font-size:1.25rem;color:var(--muted)">→</div>
+        <div style="background:rgba(230,57,70,0.1);border:2px solid #e63946;padding:0.75rem 1.25rem;border-radius:10px;font-size:0.82rem;font-weight:600;text-align:center;color:var(--forest)">🦅 Predator<br>Decline</div>
+        <div style="font-size:1.25rem;color:var(--muted)">→</div>
+        <div style="background:linear-gradient(135deg,#e63946,#c9303c);color:white;padding:0.75rem 1.25rem;border-radius:10px;font-size:0.82rem;font-weight:600;text-align:center">💀 Ecosystem<br>Collapse</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SDG -->
+<section id="sdg">
+  <div class="container">
+    <div class="reveal" style="max-width:560px">
+      <span class="section-label">🌐 Global Goals</span>
+      <h2 class="section-title">Sustainable Development <span>Goals Connection</span></h2>
+      <p style="color:rgba(255,255,255,0.6);margin-top:1rem;font-size:0.95rem;line-height:1.7">This project directly connects to the United Nations SDGs, highlighting how ecosystem health is fundamental to humanity's sustainable future.</p>
+    </div>
+    <div class="sdg-grid reveal" style="transition-delay:0.15s">
+      <div class="sdg-card">
+        <div class="sdg-number sdg13">13</div>
+        <h3>Climate Action</h3>
+        <p>Understanding energy flow helps quantify how climate disruption affects ecosystem carbon cycles. Healthy ecosystems act as carbon sinks — their degradation accelerates climate change, creating a destructive feedback loop.</p>
+      </div>
+      <div class="sdg-card">
+        <div class="sdg-number sdg15">15</div>
+        <h3>Life on Land</h3>
+        <p>Protecting terrestrial ecosystems requires understanding trophic interdependencies. This simulator demonstrates how land use changes ripple through food webs — directly informing conservation strategies for SDG 15.</p>
+      </div>
+      <div class="sdg-card">
+        <div class="sdg-number sdg14">14</div>
+        <h3>Life Below Water</h3>
+        <p>Marine food chains follow identical energy flow principles. Ocean acidification and pollution bioaccumulation threaten marine trophic pyramids — insights from terrestrial models directly apply to ocean conservation.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- FOOD CHAIN BUILDER -->
+<section id="foodchain">
+  <div class="container">
+    <div class="fc-header reveal">
+      <span class="section-label">🔗 Interactive Explorer</span>
+      <h2 class="section-title">Build Your Own <span>Food Chain</span></h2>
+      <p style="color:var(--muted);margin-top:0.75rem;max-width:560px;margin-left:auto;margin-right:auto;font-size:0.95rem">Choose organisms at each trophic level and watch the 10% energy rule play out in real life — from plants soaking up the sun to apex predators surviving on a fraction of that original energy.</p>
+    </div>
+
+    <!-- Quick example chips -->
+    <div class="fc-examples reveal" style="transition-delay:0.1s">
+      <h4>🌿 Try a Preset Chain</h4>
+      <div class="fc-example-chips">
+        <button class="fc-chip active" onclick="loadPreset('grassland')">🌾 Grassland</button>
+        <button class="fc-chip" onclick="loadPreset('forest')">🌲 Forest</button>
+        <button class="fc-chip" onclick="loadPreset('ocean')">🌊 Ocean</button>
+        <button class="fc-chip" onclick="loadPreset('desert')">🏜️ Desert</button>
+        <button class="fc-chip" onclick="loadPreset('wetland')">🦆 Wetland</button>
+        <button class="fc-chip" onclick="loadPreset('arctic')">❄️ Arctic</button>
+      </div>
+    </div>
+
+    <!-- Builder -->
+    <div class="fc-builder reveal" style="transition-delay:0.15s;margin-top:2rem">
+      <h3>🎛️ Customise Your Chain</h3>
+      <p class="fc-builder-subtitle">Select an organism for each level. Enable the quaternary level to extend the chain to 4 links.</p>
+
+      <label class="fc-toggle-quat">
+        <input type="checkbox" id="quat-toggle" onchange="buildChain()">
+        Include Quaternary Consumer (Apex Predator)
+      </label>
+
+      <div class="fc-levels" id="fc-levels-grid">
+        <!-- Primary -->
+        <div class="fc-level-col">
+          <span class="fc-level-label lbl-primary">🌿 Primary (Producer)</span>
+          <select class="fc-select sel-primary" id="sel-0" onchange="buildChain()">
+            <option value="🌾|Wheat|Grass — the base crop powering billions of food chains.">🌾 Wheat</option>
+            <option value="🌿|Grass|Hardy grassland species, the bedrock of savanna ecosystems.">🌿 Grass</option>
+            <option value="🌊|Phytoplankton|Microscopic ocean plants producing 50% of Earth's oxygen.">🌊 Phytoplankton</option>
+            <option value="🌵|Cactus|Desert producer storing water and energy in harsh conditions.">🌵 Cactus</option>
+            <option value="🌾|Rice|Staple crop underpinning wetland and paddy ecosystems.">🌾 Rice</option>
+            <option value="🍂|Leaves|Fallen forest leaf litter feeding detrital food chains.">🍂 Forest Leaves</option>
+            <option value="🎋|Bamboo|Fast-growing producer supporting specialised Asian ecosystems.">🎋 Bamboo</option>
+            <option value="🌸|Algae|Freshwater algae forming the base of lake food webs.">🌸 Algae</option>
+            <option value="🌴|Palm|Tropical tree producer sustaining rainforest food chains.">🌴 Palm Tree</option>
+          </select>
+        </div>
+
+        <!-- Secondary -->
+        <div class="fc-level-col">
+          <span class="fc-level-label lbl-secondary">🐭 Secondary (Herbivore)</span>
+          <select class="fc-select sel-secondary" id="sel-1" onchange="buildChain()">
+            <option value="🐭|Rat|Opportunistic omnivore thriving in grain-rich farmlands.">🐭 Rat</option>
+            <option value="🦌|Deer|Gentle browser feeding on grasses, shrubs and leaves.">🦌 Deer</option>
+            <option value="🐟|Small Fish|Plankton-feeding fish central to ocean food webs.">🐟 Small Fish</option>
+            <option value="🦗|Grasshopper|Prolific insect herbivore consuming vast quantities of crops.">🦗 Grasshopper</option>
+            <option value="🐇|Rabbit|Fast-breeding herbivore that shapes grassland vegetation.">🐇 Rabbit</option>
+            <option value="🐘|Elephant|Mega-herbivore engineering entire landscapes through feeding.">🐘 Elephant</option>
+            <option value="🐛|Caterpillar|Leaf-eating larva converting plant energy into insect biomass.">🐛 Caterpillar</option>
+            <option value="🦆|Duck|Dabbling bird feeding on aquatic plants and algae.">🦆 Duck</option>
+            <option value="🐏|Sheep|Grazing livestock representing domesticated herbivore chains.">🐏 Sheep</option>
+          </select>
+        </div>
+
+        <!-- Tertiary -->
+        <div class="fc-level-col">
+          <span class="fc-level-label lbl-tertiary">🐍 Tertiary (Carnivore)</span>
+          <select class="fc-select sel-tertiary" id="sel-2" onchange="buildChain()">
+            <option value="🐍|Snake|Ambush predator hunting rodents across fields and forests.">🐍 Snake</option>
+            <option value="🦊|Fox|Cunning predator targeting small mammals and birds.">🦊 Fox</option>
+            <option value="🦈|Shark|Apex marine predator regulating ocean prey populations.">🦈 Shark</option>
+            <option value="🦅|Eagle|Keen-sighted raptor hunting from great heights.">🦅 Eagle</option>
+            <option value="🐆|Cheetah|Fastest land predator chasing down herbivores.">🐆 Cheetah</option>
+            <option value="🦉|Owl|Nocturnal hunter with silent flight targeting small prey.">🦉 Owl</option>
+            <option value="🐊|Crocodile|Ancient ambush predator dominating wetland ecosystems.">🐊 Crocodile</option>
+            <option value="🐺|Wolf|Pack-hunting apex predator vital to trophic cascades.">🐺 Wolf</option>
+            <option value="🦁|Lion|Social predator dominating African savanna food chains.">🦁 Lion</option>
+          </select>
+        </div>
+
+        <!-- Quaternary -->
+        <div class="fc-level-col" id="quat-col" style="opacity:0.35;pointer-events:none;transition:opacity 0.3s">
+          <span class="fc-level-label lbl-quaternary">👑 Quaternary (Apex)</span>
+          <select class="fc-select sel-quaternary" id="sel-3" onchange="buildChain()">
+            <option value="🦅|Golden Eagle|Apex avian predator with territory spanning vast landscapes.">🦅 Golden Eagle</option>
+            <option value="🐅|Tiger|Solitary apex predator at the pinnacle of Asian food webs.">🐅 Tiger</option>
+            <option value="🦁|Lion|Pride-based apex predator governing savanna trophic balance.">🦁 Lion</option>
+            <option value="🐋|Orca|Ocean apex predator hunting sharks, seals and fish alike.">🐋 Orca</option>
+            <option value="🦈|Great White|Ultimate marine predator feared across the world's oceans.">🦈 Great White</option>
+            <option value="🐻|Grizzly Bear|Omnivorous apex predator dominating North American wild.">🐻 Grizzly Bear</option>
+            <option value="🐊|Saltwater Croc|World's largest reptilian apex predator.">🐊 Saltwater Croc</option>
+            <option value="🦅|Harpy Eagle|Largest raptor — apex predator of tropical rainforests.">🦅 Harpy Eagle</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Energy input -->
+      <div style="display:flex;align-items:center;gap:1rem;padding:1rem 1.25rem;background:#f0f7f4;border-radius:12px;margin-bottom:0">
+        <span style="font-size:0.83rem;font-weight:600;color:var(--forest);white-space:nowrap">☀️ Solar Energy Input:</span>
+        <input type="range" id="fc-energy" min="100" max="10000" value="1000" step="100"
+          style="flex:1" oninput="document.getElementById('fc-energy-val').textContent=this.value+' kJ'; buildChain()">
+        <span id="fc-energy-val" style="font-family:'Fraunces',serif;font-weight:700;color:var(--moss);min-width:80px;font-size:0.9rem">1000 kJ</span>
+      </div>
+    </div>
+
+    <!-- Visual chain -->
+    <div class="fc-chain-visual reveal" style="transition-delay:0.2s">
+      <h4>⚡ Energy Flow Through Your Chain</h4>
+      <div class="fc-nodes" id="fc-nodes"></div>
+    </div>
+
+    <!-- Breakdown table -->
+    <div class="fc-breakdown reveal" style="transition-delay:0.25s">
+      <h4>📊 Energy Breakdown — The 10% Rule in Action</h4>
+      <table class="fc-table">
+        <thead>
+          <tr>
+            <th>Organism</th>
+            <th>Trophic Level</th>
+            <th>Energy Received</th>
+            <th>Energy Lost (90%)</th>
+            <th>Real-World Fact</th>
+          </tr>
+        </thead>
+        <tbody id="fc-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">🌿 Ecosystem Energy Flow Simulator</div>
+  <div class="footer-tagline">Environmental Studies Department · Academic Project 2025</div>
+  <div class="footer-divider"></div>
+  <div class="footer-copy">
+    © 2025 <span>All rights reserved</span> · Created for educational purposes ·
+    Department of Environmental Sciences
+  </div>
+</footer>
+
+<script>
+// ========== SLIDER RANGE FILL ==========
+function updateRangeFill(input) {
+  const min = +input.min, max = +input.max, val = +input.value;
+  const pct = ((val - min) / (max - min) * 100).toFixed(1) + '%';
+  input.style.setProperty('--pct', pct);
+}
+
+document.querySelectorAll('input[type=range]').forEach(r => {
+  updateRangeFill(r);
+  r.addEventListener('input', () => updateRangeFill(r));
+});
+
+// ========== SIMULATION ==========
+const BASE_ENERGY = 1000;
+
+function getValues() {
+  return {
+    producers: +document.getElementById('slider-producers').value,
+    herbivores: +document.getElementById('slider-herbivores').value,
+    carnivores: +document.getElementById('slider-carnivores').value,
+    pollution: +document.getElementById('slider-pollution').value,
+  };
+}
+
+function updateSim() {
+  const v = getValues();
+
+  // Update display values
+  document.getElementById('val-producers').textContent = v.producers;
+  document.getElementById('val-herbivores').textContent = v.herbivores;
+  document.getElementById('val-carnivores').textContent = v.carnivores;
+  document.getElementById('val-pollution').textContent = v.pollution;
+
+  // Pollution penalty
+  const pollutionPenalty = v.pollution / 100;
+
+  // Energy calculations (10% rule + carrying capacity)
+  const prodEnergy = BASE_ENERGY * (v.producers / 100) * (1 - pollutionPenalty * 0.6);
+  const herbCapacity = prodEnergy * 0.10;
+  const herbDemand = BASE_ENERGY * (v.herbivores / 100) * 0.10;
+  const herbEnergy = Math.min(herbDemand, herbCapacity) * (1 - pollutionPenalty * 0.4);
+  const carnCapacity = herbEnergy * 0.10;
+  const carnDemand = BASE_ENERGY * (v.carnivores / 100) * 0.01;
+  const carnEnergy = Math.min(carnDemand, carnCapacity) * (1 - pollutionPenalty * 0.3);
+  const decompEnergy = (prodEnergy * 0.3 + herbEnergy * 0.2 + carnEnergy * 0.2) * (1 - pollutionPenalty * 0.2);
+
+  // Update energy bars (relative to max of each)
+  const maxProd = BASE_ENERGY;
+  setBar('bar-producers', 'pct-producers', prodEnergy, maxProd, 'kJ');
+  setBar('bar-herbivores', 'pct-herbivores', herbEnergy, herbCapacity || 1, 'kJ');
+  setBar('bar-carnivores', 'pct-carnivores', carnEnergy, carnCapacity || 1, 'kJ');
+  setBar('bar-decomposers', 'pct-decomposers', decompEnergy, maxProd * 0.5, 'kJ');
+
+  // Health score
+  const balance = calcBalance(v, prodEnergy, herbEnergy, carnEnergy, decompEnergy);
+  updateHealthRing(balance);
+  updateStatusCards(balance, v);
+
+  // Draw food web
+  drawFoodWeb(v, prodEnergy, herbEnergy, carnEnergy, decompEnergy, pollutionPenalty);
+}
+
+function setBar(barId, pctId, value, max, unit) {
+  const bar = document.getElementById(barId);
+  const pct = document.getElementById(pctId);
+  const pctVal = Math.max(3, Math.min(98, (value / max) * 95));
+  bar.style.width = pctVal + '%';
+  bar.textContent = Math.round(value) + ' ' + unit;
+  pct.textContent = Math.round(pctVal) + '%';
+}
+
+function calcBalance(v, pe, he, ce, de) {
+  let score = 100;
+  const pollution = v.pollution / 100;
+
+  // Trophic mismatch penalties
+  if (v.herbivores > v.producers * 1.2) score -= 25;
+  if (v.carnivores > v.herbivores * 0.8) score -= 20;
+  if (v.producers < 20) score -= 30;
+  if (v.herbivores < 5 && v.carnivores > 20) score -= 15;
+  score -= pollution * 45;
+
+  return Math.max(0, Math.min(100, Math.round(score)));
+}
+
+function updateHealthRing(score) {
+  const circumference = 2 * Math.PI * 42;
+  const offset = circumference * (1 - score / 100);
+  const ring = document.getElementById('health-ring');
+  const numEl = document.getElementById('health-pct');
+
+  ring.style.strokeDashoffset = offset;
+
+  let color, cls;
+  if (score >= 70) { color = '#52b788'; cls = 'good'; }
+  else if (score >= 40) { color = '#f4a261'; cls = 'warn'; }
+  else { color = '#e63946'; cls = 'bad'; }
+
+  ring.style.stroke = color;
+  numEl.textContent = score;
+  numEl.style.color = color;
+}
+
+function updateStatusCards(score, v) {
+  const biodiv = document.getElementById('biodiversity-val');
+  const stability = document.getElementById('stability-val');
+  const pollCard = document.getElementById('card-biodiversity');
+  const stabCard = document.getElementById('card-stability');
+
+  // Biodiversity
+  let bd, bdClass;
+  if (score >= 70) { bd = 'High'; bdClass = 'good'; }
+  else if (score >= 45) { bd = 'Medium'; bdClass = 'warn'; }
+  else { bd = 'Low'; bdClass = 'bad'; }
+  biodiv.textContent = bd;
+  pollCard.className = 'status-card ' + bdClass;
+
+  // Stability
+  let st, stClass;
+  const trophicBalance = Math.abs(v.producers - v.herbivores * 1.5) + Math.abs(v.herbivores - v.carnivores * 3);
+  if (trophicBalance < 40 && v.pollution < 30) { st = 'Stable'; stClass = 'good'; }
+  else if (trophicBalance < 80 || v.pollution < 60) { st = 'Fragile'; stClass = 'warn'; }
+  else { st = 'Unstable'; stClass = 'bad'; }
+  stability.textContent = st;
+  stabCard.className = 'status-card ' + stClass;
+}
+
+// ========== FOOD WEB CANVAS ==========
+function drawFoodWeb(v, pe, he, ce, de, pollutionPenalty) {
+  const canvas = document.getElementById('foodWebCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth;
+  const H = canvas.offsetHeight;
+  canvas.width = W;
+  canvas.height = H;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Node positions
+  const nodes = {
+    sun:   { x: W*0.1, y: H*0.15, r: 24, color: '#f4d03f', label: '☀️', name: 'Sun' },
+    prod:  { x: W*0.28, y: H*0.5, r: 16 + (v.producers/100)*14, color: '#52b788', label: '🌿', name: 'Producers' },
+    herb:  { x: W*0.53, y: H*0.35, r: 12 + (v.herbivores/100)*12, color: '#f4a261', label: '🦌', name: 'Herbivores' },
+    carn:  { x: W*0.78, y: H*0.2, r: 8 + (v.carnivores/100)*10, color: '#e63946', label: '🦅', name: 'Carnivores' },
+    decomp:{ x: W*0.53, y: H*0.78, r: 12 + (de/200)*10, color: '#9b7455', label: '🍄', name: 'Decomposers' },
+  };
+
+  // Pollution haze
+  if (pollutionPenalty > 0.1) {
+    const grad = ctx.createRadialGradient(W*0.5, H*0.5, 0, W*0.5, H*0.5, W*0.7);
+    grad.addColorStop(0, `rgba(107,76,130,${pollutionPenalty * 0.15})`);
+    grad.addColorStop(1, 'transparent');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // Draw arrows
+  const arrows = [
+    { from: 'sun', to: 'prod', energy: pe/BASE_ENERGY, color: 'rgba(244,208,63,0.6)' },
+    { from: 'prod', to: 'herb', energy: he/(pe||1), color: 'rgba(82,183,136,0.6)' },
+    { from: 'herb', to: 'carn', energy: ce/(he||1), color: 'rgba(244,162,97,0.6)' },
+    { from: 'prod', to: 'decomp', energy: de/(BASE_ENERGY), color: 'rgba(155,116,85,0.5)' },
+    { from: 'herb', to: 'decomp', energy: 0.3, color: 'rgba(155,116,85,0.4)' },
+    { from: 'decomp', to: 'prod', energy: de/(BASE_ENERGY)*0.5, color: 'rgba(45,106,79,0.5)', dashed: true },
+  ];
+
+  arrows.forEach(a => {
+    const from = nodes[a.from], to = nodes[a.to];
+    const thickness = Math.max(1.5, a.energy * 12);
+    const dx = to.x - from.x, dy = to.y - from.y;
+    const dist = Math.sqrt(dx*dx+dy*dy);
+    const ux = dx/dist, uy = dy/dist;
+
+    ctx.beginPath();
+    if (a.dashed) ctx.setLineDash([6,4]);
+    else ctx.setLineDash([]);
+    ctx.strokeStyle = a.color;
+    ctx.lineWidth = thickness;
+    ctx.moveTo(from.x + ux*from.r, from.y + uy*from.r);
+    ctx.lineTo(to.x - ux*(to.r+6), to.y - uy*(to.r+6));
+    ctx.stroke();
+
+    // Arrowhead
+    if (!a.dashed || a.energy > 0.05) {
+      ctx.setLineDash([]);
+      const ax = to.x - ux*(to.r+6);
+      const ay = to.y - uy*(to.r+6);
+      ctx.beginPath();
+      ctx.fillStyle = a.color;
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(ax - ux*10 - uy*5, ay - uy*10 + ux*5);
+      ctx.lineTo(ax - ux*10 + uy*5, ay - uy*10 - ux*5);
+      ctx.closePath();
+      ctx.fill();
+    }
+  });
+
+  ctx.setLineDash([]);
+
+  // Draw nodes
+  Object.values(nodes).forEach(n => {
+    // Glow
+    const glow = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r*2);
+    glow.addColorStop(0, n.color + '40');
+    glow.addColorStop(1, 'transparent');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, n.r*2, 0, Math.PI*2);
+    ctx.fill();
+
+    // Circle
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, n.r, 0, Math.PI*2);
+    ctx.fillStyle = n.color + '22';
+    ctx.fill();
+    ctx.strokeStyle = n.color;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Emoji
+    ctx.font = `${n.r * 1.1}px serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(n.label, n.x, n.y);
+
+    // Label
+    ctx.font = '500 10px Outfit, sans-serif';
+    ctx.fillStyle = '#2a2a2a';
+    ctx.fillText(n.name, n.x, n.y + n.r + 14);
+  });
+}
+
+// ========== PRESETS ==========
+function applyPreset(name) {
+  const presets = {
+    balanced:   { producers:60, herbivores:40, carnivores:20, pollution:10 },
+    overhunted: { producers:70, herbivores:80, carnivores:60, pollution:20 },
+    polluted:   { producers:40, herbivores:30, carnivores:15, pollution:80 },
+    thriving:   { producers:90, herbivores:50, carnivores:25, pollution:5 },
+  };
+  const p = presets[name];
+  document.getElementById('slider-producers').value = p.producers;
+  document.getElementById('slider-herbivores').value = p.herbivores;
+  document.getElementById('slider-carnivores').value = p.carnivores;
+  document.getElementById('slider-pollution').value = p.pollution;
+  document.querySelectorAll('input[type=range]').forEach(r => updateRangeFill(r));
+  updateSim();
+}
+
+// ========== SCROLL REVEAL ==========
+const revealEls = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach((e, i) => {
+    if (e.isIntersecting) {
+      setTimeout(() => e.target.classList.add('visible'), i * 60);
+    }
+  });
+}, { threshold: 0.1 });
+
+revealEls.forEach(el => observer.observe(el));
+
+// ========== INIT ==========
+window.addEventListener('load', () => {
+  updateSim();
+  // Redraw on resize
+  window.addEventListener('resize', updateSim);
+});
+
+// ========== FOOD CHAIN BUILDER ==========
+const LEVEL_NAMES = ['Producer', 'Primary Consumer', 'Secondary Consumer', 'Tertiary Consumer'];
+const LEVEL_COLORS = ['lvl0','lvl1','lvl2','lvl3'];
+const LEVEL_LABELS = ['lv0','lv1','lv2','lv3'];
+
+const PRESETS = {
+  grassland: { energy:1000, sel:['🌾|Wheat|Grass — the base crop powering billions of food chains.','🐭|Rat|Opportunistic omnivore thriving in grain-rich farmlands.','🐍|Snake|Ambush predator hunting rodents across fields and forests.','🦅|Golden Eagle|Apex avian predator with territory spanning vast landscapes.'], quat:true },
+  forest:    { energy:2000, sel:['🍂|Leaves|Fallen forest leaf litter feeding detrital food chains.','🐛|Caterpillar|Leaf-eating larva converting plant energy into insect biomass.','🦉|Owl|Nocturnal hunter with silent flight targeting small prey.','🐅|Tiger|Solitary apex predator at the pinnacle of Asian food webs.'], quat:true },
+  ocean:     { energy:5000, sel:['🌊|Phytoplankton|Microscopic ocean plants producing 50% of Earth\'s oxygen.','🐟|Small Fish|Plankton-feeding fish central to ocean food webs.','🦈|Shark|Apex marine predator regulating ocean prey populations.','🐋|Orca|Ocean apex predator hunting sharks, seals and fish alike.'], quat:true },
+  desert:    { energy:800,  sel:['🌵|Cactus|Desert producer storing water and energy in harsh conditions.','🦗|Grasshopper|Prolific insect herbivore consuming vast quantities of crops.','🦉|Owl|Nocturnal hunter with silent flight targeting small prey.'], quat:false },
+  wetland:   { energy:1500, sel:['🌾|Rice|Staple crop underpinning wetland and paddy ecosystems.','🦆|Duck|Dabbling bird feeding on aquatic plants and algae.','🐊|Crocodile|Ancient ambush predator dominating wetland ecosystems.','🐊|Saltwater Croc|World\'s largest reptilian apex predator.'], quat:true },
+  arctic:    { energy:600,  sel:['🌸|Algae|Freshwater algae forming the base of lake food webs.','🐟|Small Fish|Plankton-feeding fish central to ocean food webs.','🐺|Wolf|Pack-hunting apex predator vital to trophic cascades.'], quat:false },
+};
+
+function loadPreset(name) {
+  const p = PRESETS[name];
+  document.querySelectorAll('.fc-chip').forEach(c => c.classList.remove('active'));
+  event.target.classList.add('active');
+
+  const quatToggle = document.getElementById('quat-toggle');
+  quatToggle.checked = p.quat;
+  toggleQuat(p.quat);
+
+  document.getElementById('fc-energy').value = p.energy;
+  document.getElementById('fc-energy-val').textContent = p.energy + ' kJ';
+  updateRangeFill(document.getElementById('fc-energy'));
+
+  p.sel.forEach((val, i) => {
+    const sel = document.getElementById('sel-' + i);
+    if (!sel) return;
+    // find matching option by value start
+    for (let opt of sel.options) {
+      if (opt.value.startsWith(val.split('|')[0] + '|' + val.split('|')[1])) {
+        sel.value = opt.value; break;
+      }
+    }
+  });
+  buildChain();
+}
+
+function toggleQuat(state) {
+  const col = document.getElementById('quat-col');
+  col.style.opacity = state ? '1' : '0.35';
+  col.style.pointerEvents = state ? 'auto' : 'none';
+}
+
+document.getElementById('quat-toggle').addEventListener('change', function() {
+  toggleQuat(this.checked);
+  document.querySelectorAll('.fc-chip').forEach(c => c.classList.remove('active'));
+  buildChain();
+});
+
+function parseOrganism(selId) {
+  const val = document.getElementById(selId).value;
+  const parts = val.split('|');
+  return { emoji: parts[0], name: parts[1], fact: parts[2] };
+}
+
+function buildChain() {
+  const baseEnergy = +document.getElementById('fc-energy').value;
+  const useQuat = document.getElementById('quat-toggle').checked;
+  const levels = useQuat ? 4 : 3;
+
+  const orgs = [];
+  for (let i = 0; i < levels; i++) {
+    orgs.push(parseOrganism('sel-' + i));
+  }
+
+  // Energy at each level
+  const energies = [];
+  for (let i = 0; i < levels; i++) {
+    energies.push(i === 0 ? baseEnergy : energies[i-1] * 0.1);
+  }
+
+  // Render nodes
+  const nodesEl = document.getElementById('fc-nodes');
+  nodesEl.innerHTML = '';
+
+  orgs.forEach((org, i) => {
+    if (i > 0) {
+      // Arrow
+      const wrap = document.createElement('div');
+      wrap.className = 'fc-arrow-wrap';
+      wrap.innerHTML = `
+        <div style="display:flex;align-items:center">
+          <div class="fc-arrow-line"></div>
+          <div class="fc-arrow-head"></div>
+        </div>
+        <div class="fc-arrow-pct">10% →</div>`;
+      nodesEl.appendChild(wrap);
+    }
+
+    const node = document.createElement('div');
+    node.className = 'fc-node';
+    const eVal = energies[i] >= 1 ? Math.round(energies[i]) + ' kJ' : (energies[i]*1000).toFixed(1) + ' J';
+    node.innerHTML = `
+      <div class="fc-node-bubble ${LEVEL_COLORS[i]}">
+        <span>${org.emoji}</span>
+        <span class="fc-node-energy ${LEVEL_COLORS[i]}">${eVal}</span>
+      </div>
+      <div class="fc-node-name">${org.name}</div>
+      <div class="fc-node-level">${LEVEL_NAMES[i]}</div>`;
+    nodesEl.appendChild(node);
+  });
+
+  // Render table
+  const tbody = document.getElementById('fc-table-body');
+  tbody.innerHTML = '';
+
+  orgs.forEach((org, i) => {
+    const received = energies[i];
+    const lost = i < levels - 1 ? received * 0.9 : received * 0.9; // always show lost
+    const recStr = received >= 1 ? Math.round(received).toLocaleString() + ' kJ' : (received*1000).toFixed(2) + ' J';
+    const lostStr = lost >= 1 ? Math.round(lost).toLocaleString() + ' kJ' : (lost*1000).toFixed(2) + ' J';
+
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>
+        <div style="display:flex;align-items:center;gap:0.6rem">
+          <span class="td-emoji">${org.emoji}</span>
+          <span class="td-org">${org.name}</span>
+        </div>
+      </td>
+      <td><span class="td-level ${LEVEL_LABELS[i]}">${LEVEL_NAMES[i]}</span></td>
+      <td class="td-energy ${LEVEL_LABELS[i]}">${recStr}</td>
+      <td class="td-lost">−${lostStr} (90%)</td>
+      <td class="td-fact">${org.fact}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// Init food chain
+buildChain();
+
+window.addEventListener('scroll', () => {
+  const nav = document.querySelector('nav');
+  nav.style.padding = window.scrollY > 50 ? '0.7rem 3rem' : '1rem 3rem';
+});
+</script>
+</body>
+</html>
